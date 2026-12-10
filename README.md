@@ -197,3 +197,9 @@ When working with dynamic memory, I plan to ask AI for explanations of how mallo
 I will also use AI to learn how timestamps work in C and how to compare listening dates. This is important because my program will identify songs that have not been played within the last 30 days instead of relying on lifetime play counts. I will need to understand how to convert Spotify timestamps into a format that C can compare.
 
 I will not rely on AI to write the entire program for me. I want to make sure I understand the code and can explain how each function works. I will test the suggestions AI provides and compare the results with my expected output. If something does not work, I will troubleshoot it and make corrections.
+
+##### Example Prompts
+1. How can I read Spotify's exported JSON playlist file and extract song titles, artist names, and track IDs?
+2. How can I convert Spotify listening timestamps into time_t values and determine if a song was played within the last 30 days?
+3. Can you explain how to use realloc() to increase the size of an array of structs in C?
+4. How do I compare Spotify track IDs in C to identify duplicate songs?
