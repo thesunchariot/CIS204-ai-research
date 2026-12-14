@@ -30,16 +30,21 @@ int main(void)
     recentDate = time(NULL) - (30 * 24 * 60 * 60);
 
     // Load saved playlist
-    if (!LoadPlaylist("playlist-data.txt", &playlist, &songCount, &playlistCapacity)) {
+    if (!LoadPlaylist("playlist-data.txt", &playlist, &songCount, &playlistCapacity) || songCount == 0) {
         printf("Enter the playlist file's name: ");
         fgets(playlistFile, sizeof(playlistFile), stdin);
         RemoveNewline(playlistFile);
         // Check if playlist can be loaded
-        if (!LoadPlaylist(playlistFile, &playlist, &songCount, &playlistCapacity)) {
+        while (!LoadPlaylist(playlistFile, &playlist, &songCount, &playlistCapacity)) {
             printf("Couldn't load playlist.\n");
-            freeMemory(playlist, history);
-            return 1;
+            printf("Enter the playlist file's name: ");
+            fgets(playlistFile, sizeof(playlistFile), stdin);
+            RemoveNewline(playlistFile);
         }
+    }
+
+    if (songCount == 0) {
+        printf("The playlist is empty.\n");
     }
 
     // Load listening history
@@ -47,10 +52,14 @@ int main(void)
     fgets(historyFile, sizeof(historyFile), stdin);
     RemoveNewline(historyFile);
     // Check if listening history can be loaded
-    if (!LoadListeningHistory(historyFile, &history, &historyCount, &historyCapacity)) {
+    while (!LoadListeningHistory(historyFile, &history, &historyCount, &historyCapacity)) {
         printf("Couldn't load listening history.\n");
-        freeMemory(playlist, history);
-        return 1;
+        printf("Enter the listening history file's name: ");
+        if (fgets(historyFile, sizeof(historyFile), stdin) == NULL) {
+            freeMemory(playlist, history);
+            return 1;
+        }
+        RemoveNewline(historyFile);
     }
 
     // MAIN MENU
@@ -113,3 +122,4 @@ int main(void)
 
     return 0;
 }
+
