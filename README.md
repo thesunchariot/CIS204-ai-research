@@ -17,8 +17,11 @@ The program will use Spotify playlist and listening history information that has
 ##### Inputs
 -  A .txt file with the playlist information.
 -  A .txt file with the user's standard listening history.
+-  A program-owned .txt file containing previously saved playlist records.
 
-The program will also use a 30-day timeframe to determine which songs haven't been played as much recently.
+The program will also use a 30-day time frame to determine which songs haven't been played as much recently.
+
+When the program starts, it will first attempt to load previously saved playlist records from playlist-data.txt. If no saved file exists, the user can load an initial playlist from another .txt file.
 
 ##### Outputs
 - Total number of songs in the selected playlist.
@@ -41,7 +44,8 @@ The program will identify duplicate songs by the Spotify track ID, and identify 
 - history
 - historyCount
 - songCount
-- capacity  **(the capacity of the array)**
+- playlistCapacity **(capacity of the playlist array)**
+- historyCapacity **(capacity of the listening history array)**
 - duplicateCount
 - recentDate  **(timestamp representing the beginning of the 30-day period)**
 - int i
@@ -51,13 +55,17 @@ The program will identify duplicate songs by the Spotify track ID, and identify 
 
 ##### Stack and Heap
 
-The stack will contain local variables, loop counters, pointers, and temporary values used inside functions. This will be the volatile memory because these variables only need to exist while the program is running.
+The stack will contain local variables, loop counters, pointers, and temporary values used inside functions. These variables will only need to exist while the program is running.
 
-The heap will have the playlist array so that the program will be able to add more songs without having to set a fixed maximum playlist size. The program will use malloc() to allocate memory, realloc() to increase the array capacity, and free() to release allocated memory when it is no longer needed. The JSON parsing process may also require additional dynamically allocated memory depending on the library used.
+The heap will contain the dynamically allocated playlist and listening history arrays. This will allow the program to store different amounts of songs and listening records without setting a fixed maximum size.
+
+The program will use malloc() to allocate memory, realloc() to increase array capacity when necessary, and free() to release allocated memory when it is no longer needed.
+
+The playlist and listening history arrays will each have their own capacity variable so they can grow independently.
 
 ##### Memory Estimate
 
-*This estimate does not account for additional memory used by pointers, arrays, JSON parsing, or other variables.*
+*This estimate does not account for additional memory used by pointers, array capacity, struct padding, or other variables.*
 
 - songTitle will be 100 bytes.
 - artistName will be 100 bytes.
@@ -71,14 +79,15 @@ The heap will have the playlist array so that the program will be able to add mo
 
 ### 3. Functions Needed
 
-1. void DisplayMenu();  **Displays program options, will be written without the help of AI**
-2. int LoadPlaylist(const char *fileName, Song **playlist, int *songCount, int *capacity);  **Loads saved playlist records from the data file**
-3. int LoadListeningHistory(const char *fileName, ListeningRecord **history, int *historyCount, int *capacity);  **Loads listening history from the data file**
-4. int AddSong(Song **playlist, int *songCount, int *capacity, Song newSong);  **Adds new song and increases array size, changes values through pointers**
-5. void FindDuplicates(Song *playlist, int songCount);  **Search function for duplicate songs and identifies their locations**
-6. void AnalyzeHistory(Song *playlist, int songCount, ListeningRecord *history, int historyCount, time_t cutoffDate);  **Compares listening history with playlist songs and identifies what songs are played the least, as well as their locations**
-7. void DisplayPlaylist(Song *playlist, int songCount);  **Displays current songs in playlist**
-8. void freeMemory(Song *playlist, ListeningRecord *history); **Frees the playlist and history memory**
+1. void DisplayMenu(); **Displays program options.**
+2. int LoadPlaylist(const char *fileName, Song **playlist, int *songCount, int *playlistCapacity); **Loads previously saved playlist records from the program's data file and dynamically increases array capacity when necessary.**
+3. int LoadListeningHistory(const char *fileName, ListeningRecord **history, int *historyCount, int *historyCapacity); **Loads listening history records from the text file and dynamically increases array capacity when necessary.**
+4. int AddSong(Song **playlist, int *songCount, int *playlistCapacity, Song newSong); **Adds a new song and increases array size when necessary. Changes the original array pointer through a double pointer.**
+5. void FindDuplicates(Song *playlist, int songCount); **Search function for duplicate songs and identifies their locations. This function will be written without AI and will use loops to compare playlist records.**
+6. void AnalyzeHistory(Song *playlist, int songCount, ListeningRecord *history, int historyCount, time_t cutoffDate); **Compares listening history with playlist songs and identifies songs that have not been played within the last 30 days, including their playlist locations. Updates each song's lastPlayed value using its most recent listening timestamp.**
+7. void DisplayPlaylist(Song *playlist, int songCount); **Displays current songs in the playlist.**
+8. int SavePlaylist(const char *fileName, Song *playlist, int songCount); **Saves playlist records to the program's data file when the user quits so they can be loaded again when the program starts.**
+9. void freeMemory(Song *playlist, ListeningRecord *history); **Frees the dynamically allocated playlist and history memory**
 
 ### 4. Data Structures
 
@@ -93,6 +102,8 @@ This program uses a Song struct and a ListeningRecord struct to represent each s
 >   `char artistName[100];`
 >
 >   `char spotifyID[50]`
+>
+>   `time_t lastPlayed;`
 > 
 > `} Song;`
 
@@ -114,13 +125,15 @@ A linked list may be better if there are frequent insertions and deletions to th
 
 ##### main.c
 This file will contain the main function as well as control the whole program. 
-1. Display the program menu.
-2. Ask the user for the Spotify playlist and listening history file names.
-3. Load the required .txt files.
-4. Call the appropriate helper functions.
-5. Display the analysis results.
-6. Save any playlist changes if necessary. 
-7. Release allocated memory before exiting.
+1. Initialize the playlist and listening history pointers and their capacity variables.
+2. Load previously saved playlist records from playlist-data.txt when the program starts.
+3. If no saved playlist exists, ask the user for an initial playlist file.
+4. Ask the user for the listening history file name.
+5. Display the program menu.
+6. Call the appropriate helper functions.
+7. Display the analysis results.
+8. Save the playlist to playlist-data.txt when the user quits.
+9. Release allocated memory before exiting.
 
 ##### helpers.h
 1. Song struct definition.
@@ -136,8 +149,9 @@ This file will contain the main function as well as control the whole program.
 5. Search for duplicate songs.
 6. Compare timestamps.
 7. Identify songs not played within the last 30 days.
-8. Save playlist information.
-9. Display playlist information.
+8. Update the most recent listening timestamp for each song.
+9. Save playlist information.
+10. Display playlist information.
 
 ##### Data Files
 
@@ -167,17 +181,30 @@ The timestamps will be stored as Unix timestamps (the number of seconds since Ja
 
 The listening history can contain multiple records for the same song because each record represents a separate listening event. The program will use the most recent timestamp when determining whether a song has been played within the last 30 days.
 
+##### playlist-data.txt
+This is the program's own data file. It will store the playlist records so they are not lost when the program closes. It will contain four tab-separated fields. 
+
+> SongTitle    ArtistName    SpotifyID    LastPlayed
+>
+> Mother    Danzig    7txxAtOMwLLnQTpKeBL6bp    1796221800
+>
+> Bohemian Rhapsody    Queen    7tFiyTwD0nx5a1eklYtX2J    1796135400
+>
+> Blinding Lights    The Weeknd    0VjIjW4GlUZAMYd2vXMi3b    1796139000
+
 ### 6. Test Plan
 
 | **Test Case** | **Input** | **Expected Ouput** | **Why it matters** |
 | ------------- | --------- | ------------------ | ------------------ |
-| Normal input | Load a playlist containing 10 songs and listening history | All songs are loaded and the playlist analysis is displayed | Confirms that program can process data |
-| Boundary value | Load a playlist containing 0 songs | A message indicating that the playlist is empty | Confirms the program can handle an empty playlist correctly |
+| Normal input | `test_playlist_normal.txt` and `test_history_normal.txt` containing 10 songs and their listening history. | All songs are loaded and the playlist analysis is displayed | Confirms that program can process data |
+| Boundary value | `test_playlist_empty.txt` | A message indicating that the playlist is empty | Confirms the program can handle an empty playlist correctly |
 | Invalid input | Enter a file name that does not exist | An error message will display and the program will continue to run | Checks that an invalid input does not crash the program |
-| Empty list search | Attempt to search for duplicates in an empty playlist | A message saying there are no songs | Confirms the program can handle searching an empty playlist correctly |
-| Array growth | Load a playlist that exceeds the array capacity | The array grows and new songs are stored correctly | Tests dynamic memory allocation and `realloc()` |
-| Save and reload | Load playlist, quit, restart, and load it again | Previously saved records appear correctly | Confirms that playlist persistence works |
-| Duplicate songs | Load a playlist where the same Spotify track ID appears multiple times | The program identifies the duplicate songs and displays their playlist locations | Confirms the program identifies duplicate songs |
+| Empty list search | `test_playlist_empty.txt` | A message saying there are no songs | Confirms the program can handle searching an empty playlist correctly |
+| Array growth | `test_playlist_large.txt` containing more songs than the initial array capacity. | The array grows and new songs are stored correctly | Tests dynamic memory allocation and `realloc()` |
+| Save and reload | `test_playlist_normal.txt`, followed by saving to `playlist-data.txt`. Restart the program. | Previously saved records appear correctly | Confirms that playlist persistence works |
+| Duplicate songs | `test_playlist_duplicates.txt` containing multiple occurrences of the same Spotify track ID. | The program identifies the duplicate songs and displays their playlist locations | Confirms the program identifies duplicate songs |
+| Songs not played in 30 days | test_playlist_30days.txt and test_history_30days.txt, containing songs with recent timestamps and timestamps older than 30 days. | The program identifies songs that have not been played within the last 30 days and displays their playlist locations. | Confirms timestamp comparisons work correctly. |
+
 
 
 ### 7. Research Plan
@@ -194,3 +221,4 @@ I will not rely on AI to write the entire program for me. I want to make sure I 
 1. How can I convert Spotify listening timestamps into time_t values and determine if a song was played within the last 30 days?
 2. Can you explain how to use realloc() to increase the size of an array of structs in C?
 3. How do I compare Spotify track IDs in C to identify duplicate songs?
+4. How can I read multiple listening records for the same song and find the most recent timestamp?
