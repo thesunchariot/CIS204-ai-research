@@ -29,8 +29,8 @@ int LoadPlaylist(const char *fileName, Song **playlist, int *songCount, int *pla
     while (fgets(line, sizeof(line), file) != NULL)
     {
         char *fields[4];
-        char *field;
-        int fieldCount = 0;
+        int fieldCount = 1;
+        char *field = line;
         int i;
 
         line[strcspn(line, "\r\n")] = '\0';
@@ -39,28 +39,41 @@ int LoadPlaylist(const char *fileName, Song **playlist, int *songCount, int *pla
             continue;
         }
 
-        field = line;
-        for (i = 0; i < 4; i++)
+        fields[0] = field;
+
+        for (i = 1; i < 4; i++)
         {
             char *tab = strchr(field, '\t');
-
-            if (tab != NULL)
-            {
-                *tab = '\0';
-            }
-
-            fields[i] = field;
-            fieldCount++;
 
             if (tab == NULL)
             {
                 break;
             }
 
+            *tab = '\0';
             field = tab + 1;
+            fields[i] = field;
+            fieldCount++;
         }
 
-        if (strcmp(fields[0], "SongTitle") == 0)
+        for (i = 0; i < fieldCount; i++)
+        {
+            char *end;
+
+            while (fields[i][0] == ' ')
+            {
+                fields[i]++;
+            }
+
+            end = fields[i] + strlen(fields[i]);
+            while (end > fields[i] && end[-1] == ' ')
+            {
+                end--;
+            }
+            *end = '\0';
+        }
+
+        if (fieldCount == 0 || strcmp(fields[0], "SongTitle") == 0)
         {
             continue;
         }
@@ -131,8 +144,11 @@ int LoadListeningHistory(const char *fileName, ListeningRecord **history, int *h
 
     while (fgets(line, sizeof(line), file) != NULL)
     {
+        char spotifyID[50];
+        char *timestampText;
         char *tab;
         char *end;
+        long long timestampValue;
         time_t playedAt;
 
         line[strcspn(line, "\r\n")] = '\0';
@@ -141,25 +157,47 @@ int LoadListeningHistory(const char *fileName, ListeningRecord **history, int *h
             continue;
         }
 
+        if (strncmp(line, "SpotifyID", 9) == 0)
+        {
+            continue;
+        }
+
         tab = strchr(line, '\t');
         if (tab == NULL)
-        {
-            printf("Warning: skipped an invalid listening history record.\n");
-            continue;
-        }
-
-        *tab = '\0';
-        if (strcmp(line, "SpotifyID") == 0)
-        {
-            continue;
-        }
-
-        playedAt = (time_t)strtoll(tab + 1, &end, 10);
-        if (end == tab + 1)
         {
             printf("Warning: skipped a listening history record with an invalid timestamp.\n");
             continue;
         }
+
+        *tab = '\0';
+        timestampText = tab + 1;
+
+        strncpy(spotifyID, line, sizeof(spotifyID) - 1);
+        spotifyID[sizeof(spotifyID) - 1] = '\0';
+
+        timestampValue = strtoll(timestampText, &end, 10);
+        if (end == timestampText)
+        {
+            printf("Error: '%s' is not a valid listening history file; expected a Spotify ID and timestamp separated by a tab.\n",
+                   fileName);
+            fclose(file);
+            *historyCount = 0;
+            return 0;
+        }
+
+        while (*end == ' ' || *end == '\t')
+        {
+            end++;
+        }
+        if (*end != '\0')
+        {
+            printf("Error: '%s' contains an invalid listening history timestamp.\n", fileName);
+            fclose(file);
+            *historyCount = 0;
+            return 0;
+        }
+
+        playedAt = (time_t)timestampValue;
 
         if (*historyCount >= *historyCapacity)
         {
@@ -179,7 +217,7 @@ int LoadListeningHistory(const char *fileName, ListeningRecord **history, int *h
 
         ListeningRecord record;
         memset(&record, 0, sizeof(record));
-        strncpy(record.spotifyID, line, sizeof(record.spotifyID) - 1);
+        strncpy(record.spotifyID, spotifyID, sizeof(record.spotifyID) - 1);
         record.playedAt = playedAt;
 
         (*history)[*historyCount] = record;
@@ -229,7 +267,7 @@ void FindDuplicates(Song *playlist, int songCount)
         printf("This playlist is empty.\n");
     }
 
-    // Locate and output duplicate songs and locations
+    // Locate duplicate songs and locations
     for (i = 0; i < songCount; ++i) {
         for (j = i + 1; j < songCount; ++j) {
             if (strcmp(playlist[i].spotifyID, playlist[j].spotifyID) == 0) {
@@ -238,13 +276,14 @@ void FindDuplicates(Song *playlist, int songCount)
             }
         }
         if (found == 1) {
+            // Make sure repeats are not printed 
             for (k = 0; k < i; ++k) {
                 if (strcmp(playlist[i].spotifyID, playlist[k].spotifyID) == 0) {
                     alreadyPrinted = 1;
                     break;
                 }
             }
-            // Make sure repeats are not printed 
+            // Print the duplicate songs and locations
             if (alreadyPrinted == 0) {
                 printf("Duplicate song: %s\n", playlist[i].songTitle);
                 printf("Locations: ");
@@ -304,6 +343,7 @@ void AnalyzeHistory(Song *playlist, int songCount, ListeningRecord *history, int
 
     if (!foundInactiveSong)
     {
+        
         printf("No songs are outside the 30-day period.\n");
     }
 }
