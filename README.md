@@ -196,14 +196,15 @@ This is the program's own data file. It will store the playlist records so they 
 
 | **Test Case** | **Input** | **Expected Ouput** | **Why it matters** | **Test Results** |
 | ------------- | --------- | ------------------ | ------------------ | ---------------- |
-| Normal input | `test_playlist_normal.txt` and `test_history_normal.txt` containing 10 songs and their listening history. | All songs are loaded and the playlist analysis is displayed | Confirms that program can process data | 
+| Normal input | `test_playlist_normal.txt` and `test_history_normal.txt` containing 10 songs and their listening history. | All songs are loaded and the playlist analysis is displayed | Confirms that program can process data | Test 1: <span style="color:red">Failed</span> |
+|  |  |  |  |  Test 2: |
 | Boundary value | `test_playlist_empty.txt` | A message indicating that the playlist is empty | Confirms the program can handle an empty playlist correctly |
 | Invalid input | Enter a file name that does not exist | An error message will display and the program will continue to run | Checks that an invalid input does not crash the program |
 | Empty list search | `test_playlist_empty.txt` | A message saying there are no songs | Confirms the program can handle searching an empty playlist correctly |
 | Array growth | `test_playlist_large.txt` containing more songs than the initial array capacity. | The array grows and new songs are stored correctly | Tests dynamic memory allocation and `realloc()` |
 | Save and reload | `test_playlist_normal.txt`, followed by saving to `playlist-data.txt`. Restart the program. | Previously saved records appear correctly | Confirms that playlist persistence works |
 | Duplicate songs | `test_playlist_duplicates.txt` containing multiple occurrences of the same Spotify track ID. | The program identifies the duplicate songs and displays their playlist locations | Confirms the program identifies duplicate songs |
-| Songs not played in 30 days | test_playlist_30days.txt and test_history_30days.txt, containing songs with recent timestamps and timestamps older than 30 days. | The program identifies songs that have not been played within the last 30 days and displays their playlist locations. | Confirms timestamp comparisons work correctly. |
+| Songs not played in 30 days | `test_playlist_normal.txt` and `test_history_normal.txt`, containing songs with recent timestamps and timestamps older than 30 days. | The program identifies songs that have not been played within the last 30 days and displays their playlist locations. | Confirms timestamp comparisons work correctly. |
 
 
 
