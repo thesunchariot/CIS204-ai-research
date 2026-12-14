@@ -211,14 +211,14 @@ This is the program's own data file. It will store the playlist records so they 
 
 I will first develop the basic structure of the program myself, including the main function, menu, and Song struct. If I run into problems, I can ask AI to explain what is wrong and provide examples of how to correct them. I will also use AI to help me understand how to read Spotify playlist and listening history information from tab-separated text files and extract the information needed for my program.
 
-When working with dynamic memory, I plan to ask AI for explanations of how malloc(), realloc(), and free() work together. This will help me understand how to grow the playlist and listening history arrays without causing memory leaks or accessing invalid memory locations.
+When working with dynamic memory, I plan to ask AI for explanations of how `malloc()`, `realloc()`, and `free()` work together. This will help me understand how to grow the playlist and listening history arrays without causing memory leaks or accessing invalid memory locations.
 
-I will also use AI to learn how timestamps work in C and how to compare listening dates. This is important because my program will identify songs that have not been played within the last 30 days instead of relying on lifetime play counts. I will need to understand how to convert timestamps into time_t values that C can compare.
+I will also use AI to learn how timestamps work in C and how to compare listening dates. This is important because my program will identify songs that have not been played within the last 30 days instead of relying on lifetime play counts. I will need to understand how to convert timestamps into `time_t` values that C can compare.
 
 I will not rely on AI to write the entire program for me. I want to make sure I understand the code and can explain how each function works. I will test the suggestions AI provides and compare the results with my expected output. If something does not work, I will troubleshoot it and make corrections.
 
 ##### Example Prompts
-1. How can I convert Spotify listening timestamps into time_t values and determine if a song was played within the last 30 days?
-2. Can you explain how to use realloc() to increase the size of an array of structs in C?
+1. How can I convert Spotify listening timestamps into `time_t` values and determine if a song was played within the last 30 days?
+2. Can you explain how to use `realloc()` to increase the size of an array of structs in C?
 3. How do I compare Spotify track IDs in C to identify duplicate songs?
 4. How can I read multiple listening records for the same song and find the most recent timestamp?
