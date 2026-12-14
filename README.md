@@ -194,9 +194,9 @@ This is the program's own data file. It will store the playlist records so they 
 
 ### 6. Test Plan
 
-| **Test Case** | **Input** | **Expected Ouput** | **Why it matters** |
-| ------------- | --------- | ------------------ | ------------------ |
-| Normal input | `test_playlist_normal.txt` and `test_history_normal.txt` containing 10 songs and their listening history. | All songs are loaded and the playlist analysis is displayed | Confirms that program can process data |
+| **Test Case** | **Input** | **Expected Ouput** | **Why it matters** | **Test Results** |
+| ------------- | --------- | ------------------ | ------------------ | ---------------- |
+| Normal input | `test_playlist_normal.txt` and `test_history_normal.txt` containing 10 songs and their listening history. | All songs are loaded and the playlist analysis is displayed | Confirms that program can process data | 
 | Boundary value | `test_playlist_empty.txt` | A message indicating that the playlist is empty | Confirms the program can handle an empty playlist correctly |
 | Invalid input | Enter a file name that does not exist | An error message will display and the program will continue to run | Checks that an invalid input does not crash the program |
 | Empty list search | `test_playlist_empty.txt` | A message saying there are no songs | Confirms the program can handle searching an empty playlist correctly |
